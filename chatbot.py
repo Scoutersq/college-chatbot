@@ -1,7 +1,56 @@
 import csv
 import os
+import re
+
+import nltk
+from nltk.corpus import stopwords, wordnet
+from nltk.stem import WordNetLemmatizer
+from nltk.tokenize import word_tokenize
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
+
+nltk.download("punkt_tab", quiet=True)
+nltk.download("stopwords", quiet=True)
+nltk.download("wordnet", quiet=True)
+
+lemmatizer = WordNetLemmatizer()
+stop_words = set(stopwords.words("english"))
+
+# Confidence thresholds
+HIGH_CONFIDENCE = 0.65
+LOW_CONFIDENCE = 0.4
+
+
+def get_synonyms(word):
+    """Return a set of synonyms for a word using WordNet."""
+    synonyms = set()
+    for synset in wordnet.synsets(word):
+        for lemma in synset.lemmas():
+            synonym = lemma.name().replace("_", " ").lower()
+            if synonym != word:
+                synonyms.add(synonym)
+    return synonyms
+
+
+def expand_with_synonyms(text):
+    """Expand text by appending synonyms of each token."""
+    tokens = word_tokenize(text)
+    expanded = list(tokens)
+    for token in tokens:
+        expanded.extend(get_synonyms(token))
+    return " ".join(expanded)
+
+
+def preprocess(text, use_synonyms=False):
+    """Tokenize, remove stopwords/punctuation, and lemmatize."""
+    text = text.lower()
+    text = re.sub(r"[^a-z0-9\s]", "", text)
+    tokens = word_tokenize(text)
+    tokens = [lemmatizer.lemmatize(t) for t in tokens if t not in stop_words]
+    result = " ".join(tokens)
+    if use_synonyms:
+        result = expand_with_synonyms(result)
+    return result
 
 
 def load_data(csv_path):
@@ -29,9 +78,12 @@ def main():
     csv_path = os.path.join(os.path.dirname(__file__), "chatbotexcelsheet.csv")
     questions, answers = load_data(csv_path)
 
-    # Build TF-IDF model from the stored questions
+    # Preprocess all stored questions
+    processed_questions = [preprocess(q) for q in questions]
+
+    # Build TF-IDF model from the preprocessed questions
     vectorizer = TfidfVectorizer()
-    question_vectors = vectorizer.fit_transform(questions)
+    question_vectors = vectorizer.fit_transform(processed_questions)
 
     print("=" * 50)
     print("     College Information Chatbot")
@@ -49,12 +101,19 @@ def main():
             print("Goodbye! Have a great day!")
             break
 
+        processed_input = preprocess(user_input, use_synonyms=True)
         best_index, best_score = find_best_match(
-            user_input, vectorizer, question_vectors
+            processed_input, vectorizer, question_vectors
         )
 
-        if best_score > 0.3:
+        if best_score >= HIGH_CONFIDENCE:
             print(f"Bot: {answers[best_index]}\n")
+        elif best_score >= LOW_CONFIDENCE:
+            print(
+                f"Bot: I'm not fully sure, but here's what I found "
+                f"(confidence: {best_score:.0%}):\n"
+                f"      {answers[best_index]}\n"
+            )
         else:
             print(
                 "Bot: Sorry, I don't have an answer for that question. "
