@@ -20,10 +20,39 @@ stop_words = set(stopwords.words("english"))
 HIGH_CONFIDENCE = 0.65
 LOW_CONFIDENCE = 0.4
 
+# Domain-specific synonyms for college/education terms that WordNet misses
+DOMAIN_SYNONYMS = {
+    "subject": {"course", "program", "class", "module"},
+    "course": {"subject", "program", "class", "module"},
+    "program": {"course", "subject", "class", "module"},
+    "class": {"course", "subject", "program", "module"},
+    "module": {"course", "subject", "program", "class"},
+    "taught": {"offered", "available", "provided"},
+    "offered": {"taught", "available", "provided"},
+    "available": {"offered", "provided", "taught"},
+    "fee": {"cost", "price", "charge", "tuition"},
+    "cost": {"fee", "price", "charge", "tuition"},
+    "tuition": {"fee", "cost", "price", "charge"},
+    "timing": {"schedule", "time", "hour"},
+    "schedule": {"timing", "time", "hour"},
+    "phone": {"contact", "number", "telephone", "call"},
+    "contact": {"phone", "number", "telephone", "call"},
+    "location": {"address", "place", "situated", "located"},
+    "address": {"location", "place", "situated", "located"},
+    "hostel": {"accommodation", "dormitory", "residence"},
+    "accommodation": {"hostel", "dormitory", "residence"},
+    "enroll": {"admission", "register", "join", "apply"},
+    "admission": {"enroll", "register", "join", "apply"},
+}
+
 
 def get_synonyms(word):
-    """Return a set of synonyms for a word using WordNet."""
+    """Return a set of synonyms for a word using WordNet + domain map."""
     synonyms = set()
+    # Domain-specific synonyms
+    if word in DOMAIN_SYNONYMS:
+        synonyms.update(DOMAIN_SYNONYMS[word])
+    # WordNet synonyms
     for synset in wordnet.synsets(word):
         for lemma in synset.lemmas():
             synonym = lemma.name().replace("_", " ").lower()
@@ -117,7 +146,7 @@ def main():
         else:
             print(
                 "Bot: Sorry, I don't have an answer for that question. "
-                "Please try asking something else.\n"
+                "Please try asking something related to college.\n"
             )
 
 
