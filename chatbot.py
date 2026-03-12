@@ -3,6 +3,7 @@ import os
 import re
 
 import nltk
+import pyttsx3
 from nltk.corpus import stopwords, wordnet
 from nltk.stem import WordNetLemmatizer
 from nltk.tokenize import word_tokenize
@@ -103,8 +104,16 @@ def find_best_match(user_question, vectorizer, question_vectors):
     return best_index, best_score
 
 
+def speak(text):
+    """Speak the given text using pyttsx3."""
+    engine = pyttsx3.init()
+    engine.say(text)
+    engine.runAndWait()
+    engine.stop()
+
+
 def main():
-    csv_path = os.path.join(os.path.dirname(__file__), "chatbotexcelsheet.csv")
+    csv_path = os.path.join(os.path.dirname(__file__), "chatbotexcelsheet3.csv")
     questions, answers = load_data(csv_path)
 
     # Preprocess all stored questions
@@ -128,6 +137,7 @@ def main():
 
         if user_input.lower() in ("quit", "exit"):
             print("Goodbye! Have a great day!")
+            speak("Goodbye! Have a great day!")
             break
 
         processed_input = preprocess(user_input, use_synonyms=True)
@@ -136,18 +146,22 @@ def main():
         )
 
         if best_score >= HIGH_CONFIDENCE:
-            print(f"Bot: {answers[best_index]}\n")
+            response = answers[best_index]
+            print(f"Bot: {response}\n")
+            speak(response)
         elif best_score >= LOW_CONFIDENCE:
+            response = answers[best_index]
             print(
                 f"Bot: I'm not fully sure, but here's what I found "
                 f"(confidence: {best_score:.0%}):\n"
-                f"      {answers[best_index]}\n"
+                f"      {response}\n"
             )
+            speak(response)
         else:
-            print(
-                "Bot: Sorry, I don't have an answer for that question. "
-                "Please try asking something related to college.\n"
-            )
+            response = ("Sorry, I don't have an answer for that question. "
+                        "Please try asking something related to college.")
+            print(f"Bot: {response}\n")
+            speak(response)
 
 
 if __name__ == "__main__":
