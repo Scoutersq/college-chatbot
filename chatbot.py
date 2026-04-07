@@ -48,7 +48,7 @@ DOMAIN_SYNONYMS = {
 
 
 def get_synonyms(word):
-    """Return a set of synonyms for a word using WordNet + domain map."""
+    
     synonyms = set()
     # Domain-specific synonyms
     if word in DOMAIN_SYNONYMS:
@@ -63,7 +63,7 @@ def get_synonyms(word):
 
 
 def expand_with_synonyms(text):
-    """Expand text by appending synonyms of each token."""
+    
     tokens = word_tokenize(text)
     expanded = list(tokens)
     for token in tokens:
@@ -72,7 +72,7 @@ def expand_with_synonyms(text):
 
 
 def preprocess(text, use_synonyms=False):
-    """Tokenize, remove stopwords/punctuation, and lemmatize."""
+    
     text = text.lower()
     text = re.sub(r"[^a-z0-9\s]", "", text)
     tokens = word_tokenize(text)
@@ -84,7 +84,7 @@ def preprocess(text, use_synonyms=False):
 
 
 def load_data(csv_path):
-    """Load questions and answers from the CSV file."""
+    
     questions = []
     answers = []
     with open(csv_path, encoding="utf-8") as f:
@@ -96,7 +96,7 @@ def load_data(csv_path):
 
 
 def find_best_match(user_question, vectorizer, question_vectors):
-    """Find the most similar question using TF-IDF cosine similarity."""
+    
     user_vector = vectorizer.transform([user_question])
     similarities = cosine_similarity(user_vector, question_vectors).flatten()
     best_index = similarities.argmax()
@@ -105,7 +105,7 @@ def find_best_match(user_question, vectorizer, question_vectors):
 
 
 def speak(text):
-    """Speak the given text using pyttsx3."""
+    
     engine = pyttsx3.init()
     engine.say(text)
     engine.runAndWait()
@@ -113,13 +113,11 @@ def speak(text):
 
 
 def main():
-    csv_path = os.path.join(os.path.dirname(__file__), "chatbotexcelsheet3.csv")
+    csv_path = os.path.join(os.path.dirname(__file__), "chatbotexcelsheetnew.csv")
     questions, answers = load_data(csv_path)
 
-    # Preprocess all stored questions
     processed_questions = [preprocess(q) for q in questions]
 
-    # Build TF-IDF model from the preprocessed questions
     vectorizer = TfidfVectorizer()
     question_vectors = vectorizer.fit_transform(processed_questions)
 
